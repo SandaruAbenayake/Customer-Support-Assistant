@@ -66,6 +66,14 @@ export class ConversationRepository {
     );
   }
 
+  async getMessages(id: string): Promise<ChatMessage[]> {
+    const conversation = await this.conversations.findOne(
+      { _id: id },
+      { projection: { messages: 1 } },
+    );
+    return conversation?.messages ?? [];
+  }
+
   async list(): Promise<Conversation[]> {
     const docs = await this.conversations
       .find({}, { projection: { _id: 1, title: 1, messages: 1, updatedAt: 1 } })

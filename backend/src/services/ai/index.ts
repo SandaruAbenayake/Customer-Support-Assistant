@@ -1,13 +1,10 @@
 import type { AIService } from '../../types/ai';
-import { MockAIService } from './MockAIService';
+import type { ConversationRepository } from '../conversationRepository';
+import { BedrockAIService } from './BedrockAIService';
 
-/**
- * Factory for the active AI provider.
- * Swap MockAIService for BedrockAIService when Bedrock is integrated.
- */
-export function createAIService(): AIService {
-  return new MockAIService();
+export function createAIService(conversations: ConversationRepository): AIService {
+  return new BedrockAIService(conversations);
 }
 
 export type { AIService } from '../../types/ai';
-export { MockAIService } from './MockAIService';
+export { BedrockAIService } from './BedrockAIService';

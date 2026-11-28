@@ -21,6 +21,12 @@ async function startServer(): Promise<void> {
 }
 
 startServer().catch((error: unknown) => {
-  console.error('Unable to start API or connect to MongoDB:', error);
+  const name = error instanceof Error ? error.name : 'UnknownError';
+  const code =
+    error && typeof error === 'object' && 'code' in error &&
+    (typeof error.code === 'string' || typeof error.code === 'number')
+      ? `, code ${error.code}`
+      : '';
+  console.error(`Unable to start API (${name}${code}).`);
   process.exit(1);
 });

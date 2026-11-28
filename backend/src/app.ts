@@ -14,8 +14,8 @@ import { ConversationRepository } from './services/conversationRepository';
 export function createApp(db: Db) {
   const app = express();
 
-  const aiService = createAIService();
   const conversationRepository = new ConversationRepository(db);
+  const aiService = createAIService(conversationRepository);
   const chatService = new ChatService(aiService, conversationRepository);
 
   app.use(helmet());

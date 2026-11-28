@@ -1,18 +1,18 @@
 # GPT-Powered Customer Support Assistant
 
-A professional, local-first AI customer support chat application built with React, Node.js, Express, and TypeScript. Phase 1 uses a structured mock AI service so the product can be developed and demoed entirely on your machine—ready to swap in Amazon Bedrock later without changing the frontend.
+A local-first AI customer support chat application built with React, Node.js, Express, TypeScript, MongoDB, and Amazon Bedrock.
 
 ## Overview
 
 Users can:
 
 - Ask customer support questions in a ChatGPT-style interface
-- Receive AI-generated replies (mock provider today)
+- Receive AI-generated replies from Amazon Bedrock
 - Continue multi-turn conversations in the current session
-- Start a new chat and browse session conversation history
+- Start a new chat and browse saved conversation history
 - See loading and error states
 
-Conversations live in frontend React state only. Refreshing the page clears history. There is no database and no cloud deployment in this phase.
+Conversations and messages are saved in MongoDB and restored when the app reloads.
 
 ## Architecture
 
@@ -29,13 +29,12 @@ flowchart LR
     Routes[REST Routes]
     Controllers[Controllers]
     ChatSvc[Chat Service]
+    Mongo[(MongoDB)]
     AIIface[AIService Interface]
-    Mock[MockAIService]
-    Future[BedrockAIService - future]
 
     Routes --> Controllers --> ChatSvc --> AIIface
-    AIIface --> Mock
-    AIIface -.-> Future
+    ChatSvc --> Mongo
+    AIIface --> Bedrock[BedrockAIService]
   end
 
   API -->|HTTP JSON| Routes
@@ -43,8 +42,8 @@ flowchart LR
 
 ### Design principles
 
-- **Provider abstraction**: Controllers talk to an `AIService` interface. `MockAIService` is the current implementation; `BedrockAIService` can be added later without frontend changes.
-- **No persistence**: The API is stateless for chat. Conversation IDs are generated when needed and returned to the client.
+- **Provider abstraction**: Controllers use the `AIService` interface; `BedrockAIService` implements it without changing the frontend contract.
+- **Persistence**: Conversation messages are stored in MongoDB; conversation IDs are generated when needed and returned to the client.
 - **Separation of concerns**: Validation (Zod), controllers, services, and middleware are isolated.
 - **Local-first**: Helmet, CORS, env validation, and centralized error handling are in place for a production-minded baseline.
 
@@ -53,9 +52,8 @@ flowchart LR
 | Layer | Stack |
 | --- | --- |
 | Frontend | React, Vite, TypeScript, Tailwind CSS, React Router, Axios, Lucide React |
-| Backend | Node.js, Express, TypeScript, Zod, Helmet, CORS, Morgan, dotenv |
-| AI (current) | `MockAIService` — keyword-aware mock replies |
-| AI (planned) | Amazon Bedrock via AWS SDK for JavaScript v3 |
+| Backend | Node.js, Express, TypeScript, MongoDB Node.js driver, Zod, Helmet, CORS, Morgan, dotenv |
+| AI | Amazon Bedrock Converse API via AWS SDK for JavaScript v3 |
 
 ## Folder Structure
 
@@ -101,7 +99,7 @@ gpt-customer-support/
 
 ## Installation
 
-Requires **Node.js 18+** and npm.
+Requires **Node.js 20+** and npm.
 
 ```bash
 # From the repository root
@@ -124,9 +122,13 @@ VITE_API_URL=http://localhost:4000/api
 PORT=4000
 NODE_ENV=development
 FRONTEND_URL=http://localhost:5173
+MONGODB=mongodb://127.0.0.1:27017/customer_support
+AWS_REGION=us-east-1
+AWS_BEARER_TOKEN_BEDROCK=your_bedrock_api_key
+BEDROCK_MODEL_ID=your_model_id
 ```
 
-Copy from the `.env.example` files if needed. Do not put AWS credentials or API keys in the frontend. This phase does not require any AI provider secrets.
+Copy from the `.env.example` files if needed. `MONGODB` is the MongoDB connection URI. An optional `MONGODB_DATABASE` setting overrides the database name in the URI. The backend waits for MongoDB before it starts listening. `BEDROCK_MODEL_ID` can be a model ID or inference profile ID available in the configured Region. Keep database credentials and the Bedrock API key in the backend environment only; never put them in the frontend. The backend also accepts the old `BEDROCK_MODEL` name as a compatibility fallback.
 
 ## Running Locally
 
@@ -169,6 +171,10 @@ Health check.
 }
 ```
 
+### `GET /api/chat`
+
+Returns saved conversations, ordered by most recently updated.
+
 ### `POST /api/chat`
 
 Send a support message and receive an assistant reply.
@@ -186,6 +192,7 @@ Send a support message and receive an assistant reply.
 | --- | --- |
 | `message` | Required, non-empty after trim, max 2000 characters |
 | `conversationId` | Optional string |
+| `messageId` | Optional stable client message ID used to make retries idempotent |
 
 **Response `200`**
 
@@ -207,26 +214,11 @@ Send a support message and receive an assistant reply.
 - `404` — unknown route
 - `500` — unexpected server error
 
-The backend does **not** store conversation history. Pass `conversationId` only to keep continuity on the client; a new UUID is generated when omitted.
+The backend stores both the user message and assistant reply in MongoDB. Pass `conversationId` to append to an existing conversation; a new UUID is generated when omitted.
 
-## Mock AI Implementation
+## Amazon Bedrock
 
-`MockAIService` implements the shared `AIService` interface:
-
-- Simulates latency (~600–1000ms)
-- Returns helpful keyword-based replies for topics like password reset, shipping, refunds, billing, and account access
-- Falls back to a generic clarifying response
-
-Factory: `backend/src/services/ai/index.ts` → `createAIService()`.
-
-## Future Amazon Bedrock Integration
-
-Planned approach (not implemented in this phase):
-
-1. Add AWS SDK v3 Bedrock Runtime client and env vars (`AWS_REGION`, model id, credentials via standard AWS providers).
-2. Implement `BedrockAIService` conforming to `AIService`.
-3. Switch `createAIService()` based on `AI_PROVIDER=mock|bedrock`.
-4. Keep `/api/chat` request/response contracts unchanged so the React app requires no API redesign.
+`BedrockAIService` uses AWS SDK v3 `BedrockRuntimeClient` and `ConverseCommand`. It reads recent user and assistant messages from MongoDB so the model can respond with conversation context. The SDK sends `AWS_BEARER_TOKEN_BEDROCK` as a bearer token; the credential remains on the backend. The API key must be permitted to invoke the configured model in `AWS_REGION`.
 
 ## Security Notes (Phase 1)
 
