@@ -1,8 +1,24 @@
 export type MessageRole = 'user' | 'assistant';
 
+export interface ChatMessage {
+  id: string;
+  role: MessageRole;
+  content: string;
+  createdAt: string;
+  replyToMessageId?: string;
+}
+
+export interface Conversation {
+  id: string;
+  title: string;
+  messages: ChatMessage[];
+  updatedAt: string;
+}
+
 export interface ChatRequest {
   message: string;
   conversationId?: string;
+  messageId?: string;
 }
 
 export interface ChatResponseData {

@@ -2,18 +2,21 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import type { Db } from 'mongodb';
 import { env } from './config/env';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { createChatRoutes } from './routes/chatRoutes';
 import { healthRoutes } from './routes/healthRoutes';
 import { createAIService } from './services/ai';
 import { ChatService } from './services/chatService';
+import { ConversationRepository } from './services/conversationRepository';
 
-export function createApp() {
+export function createApp(db: Db) {
   const app = express();
 
   const aiService = createAIService();
-  const chatService = new ChatService(aiService);
+  const conversationRepository = new ConversationRepository(db);
+  const chatService = new ChatService(aiService, conversationRepository);
 
   app.use(helmet());
   app.use(

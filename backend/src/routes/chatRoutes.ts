@@ -19,11 +19,19 @@ const chatRequestSchema = z.object({
     .min(1, 'conversationId cannot be empty when provided')
     .max(100)
     .optional(),
+  messageId: z.string().trim().min(1).max(100).optional(),
 });
 
 export function createChatRoutes(chatService: ChatService): Router {
   const router = Router();
   const controller = createChatController(chatService);
+
+  router.get(
+    '/',
+    asyncHandler(async (req, res) => {
+      await controller.listConversations(req, res);
+    }),
+  );
 
   router.post(
     '/',
