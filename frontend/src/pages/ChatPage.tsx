@@ -13,8 +13,10 @@ export function ChatPage() {
     activeConversationId,
     activeConversation,
     isSending,
+    isLoadingHistory,
     error,
     sendMessage,
+    retryMessage,
     startNewChat,
     selectConversation,
     clearError,
@@ -30,6 +32,7 @@ export function ChatPage() {
         activeConversationId={activeConversationId}
         onNewChat={startNewChat}
         onSelectConversation={selectConversation}
+        isLoading={isLoadingHistory}
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
       />
@@ -45,9 +48,21 @@ export function ChatPage() {
             <ChatContainer
               messages={activeConversation.messages}
               isTyping={isSending}
+              onRetry={(messageId) => {
+                void retryMessage(activeConversation.id, messageId);
+              }}
             />
+          ) : isLoadingHistory ? (
+            <div className="flex flex-1 items-center justify-center text-sm text-slate-500" role="status">
+              Loading saved conversations…
+            </div>
           ) : (
-            <WelcomeScreen onSelectPrompt={sendMessage} disabled={isSending} />
+            <WelcomeScreen
+              onSelectPrompt={(prompt) => {
+                void sendMessage(prompt);
+              }}
+              disabled={isSending}
+            />
           )}
 
           <div className="shrink-0 space-y-3 px-4 pb-5 pt-2">
@@ -56,7 +71,7 @@ export function ChatPage() {
             ) : null}
             <ChatInput onSend={sendMessage} disabled={isSending} />
             <p className="text-center text-[11px] text-slate-400">
-              Enter to send · Shift + Enter for a new line · Session-only history
+              Enter to send · Shift + Enter for a new line · Chats are saved
             </p>
           </div>
         </main>

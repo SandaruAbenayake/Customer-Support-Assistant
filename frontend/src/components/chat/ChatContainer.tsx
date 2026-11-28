@@ -6,9 +6,14 @@ import { TypingIndicator } from './TypingIndicator';
 interface ChatContainerProps {
   messages: ChatMessageType[];
   isTyping?: boolean;
+  onRetry?: (messageId: string) => void;
 }
 
-export function ChatContainer({ messages, isTyping = false }: ChatContainerProps) {
+export function ChatContainer({
+  messages,
+  isTyping = false,
+  onRetry,
+}: ChatContainerProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -18,7 +23,12 @@ export function ChatContainer({ messages, isTyping = false }: ChatContainerProps
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 overflow-y-auto px-4 py-6">
       {messages.map((message) => (
-        <ChatMessage key={message.id} message={message} />
+        <ChatMessage
+          key={message.id}
+          message={message}
+          onRetry={onRetry ? () => onRetry(message.id) : undefined}
+          retryDisabled={isTyping}
+        />
       ))}
 
       {isTyping ? (

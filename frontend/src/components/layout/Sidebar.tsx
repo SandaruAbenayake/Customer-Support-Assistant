@@ -11,6 +11,7 @@ interface SidebarProps {
   activeConversationId: string | null;
   onNewChat: () => void;
   onSelectConversation: (id: string) => void;
+  isLoading?: boolean;
   open?: boolean;
   onClose?: () => void;
 }
@@ -20,6 +21,7 @@ export function Sidebar({
   activeConversationId,
   onNewChat,
   onSelectConversation,
+  isLoading = false,
   open = true,
   onClose,
 }: SidebarProps) {
@@ -76,11 +78,13 @@ export function Sidebar({
 
         <div className="flex-1 overflow-y-auto px-2 pb-4">
           <p className="mb-2 px-2 text-[11px] font-medium uppercase tracking-wider text-slate-500">
-            This session
+            Saved chats
           </p>
-          {conversations.length === 0 ? (
+          {isLoading ? (
+            <p className="px-2 text-xs text-slate-500">Loading conversations…</p>
+          ) : conversations.length === 0 ? (
             <p className="px-2 text-xs text-slate-500">
-              No conversations yet. Start a new chat to begin.
+              No saved chats yet. Start a new chat to begin.
             </p>
           ) : (
             <ul className="space-y-1">

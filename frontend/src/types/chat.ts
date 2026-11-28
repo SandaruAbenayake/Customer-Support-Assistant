@@ -5,6 +5,8 @@ export interface ChatMessage {
   role: MessageRole;
   content: string;
   createdAt: string;
+  replyToMessageId?: string;
+  status?: 'failed';
 }
 
 export interface Conversation {
@@ -17,6 +19,7 @@ export interface Conversation {
 export interface ChatRequest {
   message: string;
   conversationId?: string;
+  messageId?: string;
 }
 
 export interface ChatResponseData {

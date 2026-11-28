@@ -4,6 +4,7 @@ import type {
   ApiSuccessResponse,
   ChatRequest,
   ChatResponseData,
+  Conversation,
 } from '../types/chat';
 
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api';
@@ -23,6 +24,11 @@ export async function sendChatMessage(
     '/chat',
     payload,
   );
+  return response.data.data;
+}
+
+export async function getConversations(): Promise<Conversation[]> {
+  const response = await apiClient.get<ApiSuccessResponse<Conversation[]>>('/chat');
   return response.data.data;
 }
 

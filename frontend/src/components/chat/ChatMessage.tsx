@@ -1,12 +1,18 @@
-import { Bot, User } from 'lucide-react';
+import { Bot, RotateCcw, User } from 'lucide-react';
 import type { ChatMessage as ChatMessageType } from '../../types/chat';
 import { formatTimestamp } from '../../utils/format';
 
 interface ChatMessageProps {
   message: ChatMessageType;
+  onRetry?: () => void;
+  retryDisabled?: boolean;
 }
 
-export function ChatMessage({ message }: ChatMessageProps) {
+export function ChatMessage({
+  message,
+  onRetry,
+  retryDisabled = false,
+}: ChatMessageProps) {
   const isUser = message.role === 'user';
 
   return (
@@ -33,6 +39,17 @@ export function ChatMessage({ message }: ChatMessageProps) {
         <time className="px-1 text-xs text-slate-400" dateTime={message.createdAt}>
           {formatTimestamp(message.createdAt)}
         </time>
+        {message.status === 'failed' && onRetry ? (
+          <button
+            type="button"
+            onClick={onRetry}
+            disabled={retryDisabled}
+            className="inline-flex items-center gap-1 px-1 text-xs font-medium text-red-700 hover:text-red-900 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <RotateCcw className="h-3 w-3" aria-hidden />
+            Retry sending
+          </button>
+        ) : null}
       </div>
 
       {isUser ? (

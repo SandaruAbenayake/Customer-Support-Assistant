@@ -7,7 +7,7 @@ import {
 } from 'react';
 
 interface ChatInputProps {
-  onSend: (message: string) => void;
+  onSend: (message: string) => Promise<boolean>;
   disabled?: boolean;
   placeholder?: string;
 }
@@ -32,10 +32,11 @@ export function ChatInput({
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   };
 
-  const submit = () => {
+  const submit = async () => {
     const value = textareaRef.current?.value ?? '';
     if (!value.trim() || disabled) return;
-    onSend(value);
+    const sent = await onSend(value);
+    if (!sent) return;
     if (textareaRef.current) {
       textareaRef.current.value = '';
       textareaRef.current.style.height = 'auto';
@@ -44,13 +45,13 @@ export function ChatInput({
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    submit();
+    void submit();
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
-      submit();
+      void submit();
     }
   };
 
