@@ -220,6 +220,17 @@ The backend stores both the user message and assistant reply in MongoDB. Pass `c
 
 `BedrockAIService` uses AWS SDK v3 `BedrockRuntimeClient` and `ConverseCommand`. It reads recent user and assistant messages from MongoDB so the model can respond with conversation context. The SDK sends `AWS_BEARER_TOKEN_BEDROCK` as a bearer token; the credential remains on the backend. The API key must be permitted to invoke the configured model in `AWS_REGION`.
 
+### Bedrock API key learning notes
+
+- `AWS_BEARER_TOKEN_BEDROCK` is a Bedrock API key. The backend passes it to the AWS SDK's bearer-token provider; it is never sent to the React app.
+- `AWS_REGION` selects the Bedrock Runtime endpoint. `BEDROCK_MODEL_ID` selects a model or inference profile available to that account in that Region.
+- A request can be denied even when the key and model ID are correct. AWS Organizations service control policies (SCPs) can explicitly deny API key usage, and an SCP deny overrides an IAM allow.
+- For Converse, the identity needs permission to use the bearer token (`bedrock:CallWithBearerToken`) and permission to invoke the configured inference target (`bedrock:InvokeModel`). The organization administrator should check SCPs attached to the account, its organizational unit, and the organization root.
+
+The latest live diagnostic reached AWS but was rejected because an SCP explicitly denied `bedrock:CallWithBearerToken`. This means the Bedrock integration has not yet received a successful model response. After the organization administrator adjusts the SCP, retry the chat request; AWS may then report any remaining IAM model permission or model access issue.
+
+Further reading: [Use a Bedrock API key](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys-use.html), [Bedrock API key permissions](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys-permissions.html), and [Converse API requirements](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/client/bedrock-runtime/command/ConverseCommand/).
+
 ## Security Notes (Phase 1)
 
 - Helmet HTTP headers
